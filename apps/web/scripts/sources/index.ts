@@ -14,6 +14,7 @@ import { fetchCityMetros, readCityMetros } from './census-geo';
 import { electionPages, fetchElections } from './elections';
 import { epaPages, fetchEpa } from './epa';
 import { fbiPages, fetchFbi } from './fbi';
+import { fetchFred, fredPages } from './fred';
 import { fetchNoaa, noaaPages } from './noaa';
 import { fetchWorldBank, worldBankPages } from './worldbank';
 
@@ -40,6 +41,20 @@ export async function fetchSources(
     ['acs', () => fetchAcs(path.join(root, 'acs'), refresh)],
     ['fbi', () => fetchFbi(path.join(root, 'fbi'), refresh)],
     ['elections', () => fetchElections(path.join(root, 'elections'), refresh)],
+    [
+      'fred',
+      () =>
+        fetchFred(
+          path.join(root, 'fred'),
+          // The published county list names the counties FRED is asked about.
+          path.join(
+            path.dirname(path.dirname(cityEntities)),
+            'county',
+            'entities.json'
+          ),
+          refresh
+        ),
+    ],
   ];
   for (const [name, run] of steps) {
     try {
@@ -93,6 +108,7 @@ export async function sourcePages(
     ['acs', (dir) => acsPages(dir, metros)],
     ['fbi', (dir) => fbiPages(dir, ctx)],
     ['elections', (dir) => electionPages(dir)],
+    ['fred', (dir) => fredPages(dir, ctx)],
   ];
   const groups = await Promise.all(
     sources.map(async ([name, pages]) => {

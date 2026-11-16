@@ -110,3 +110,18 @@ export const ELECTIONS = {
   margin: 900_803,
   winner: 900_804,
 } as const;
+
+/**
+ * Federal Reserve Bank of St. Louis FRED series, states and counties: FHFA house prices, Census
+ * homeownership, vacancy and permits, BEA real GDP and county personal income.
+ */
+export const FRED = {
+  housePriceChange1y: 900_901,
+  housePriceChange5y: 900_902,
+  homeownership: 900_911,
+  rentalVacancy: 900_912,
+  permitsPer1000: 900_913,
+  realGdpPerCapita: 900_921,
+  realGdpGrowth: 900_922,
+  perCapitaIncome: 900_931,
+} as const;
