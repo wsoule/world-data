@@ -7,9 +7,9 @@ import type { ExternalPage } from '../scripts/lib/external';
 import {
   annualValues,
   chainedBaseYear,
-  fetchFred,
   fredApiKey,
   fredPages,
+  parseFredCsv,
   percentChange,
 } from '../scripts/sources/fred';
 import { FRED } from '../src/data/external';
@@ -184,19 +184,19 @@ describe('FRED pages from the cache', () => {
   });
 });
 
-describe('fetchFred', () => {
-  test('skips with a message when no key is set', async () => {
-    const saved = process.env.FRED_API_KEY;
-    delete process.env.FRED_API_KEY;
-    const warn = console.warn;
-    const messages: string[] = [];
-    console.warn = (m: string) => messages.push(m);
-    try {
-      await fetchFred('/nonexistent/fred', '/nonexistent/entities.json', false);
-    } finally {
-      console.warn = warn;
-      if (saved != null) process.env.FRED_API_KEY = saved;
-    }
-    expect(messages).toEqual([expect.stringContaining('FRED skipped')]);
+describe('parseFredCsv', () => {
+  test('reads dates and values, keeping blanks as missing', () => {
+    expect(
+      parseFredCsv(
+        'observation_date,CASTHPI\r\n2024-01-01,700.5\r\n2024-04-01,\r\n'
+      )
+    ).toEqual([
+      { date: '2024-01-01', value: '700.5' },
+      { date: '2024-04-01', value: '.' },
+    ]);
+  });
+
+  test('rejects anything that is not the CSV', () => {
+    expect(parseFredCsv('<!DOCTYPE html><html>')).toBeNull();
   });
 });

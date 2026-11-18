@@ -6,9 +6,10 @@
 // residents, and BEA real GDP per person and its yearly growth. Counties: the FHFA county house
 // price index and BEA per capita personal income.
 //
-// The API needs a free key (https://fred.stlouisfed.org/docs/api/api_key.html) in FRED_API_KEY;
-// without it this source is skipped. The key is only ever sent to the API: cached files hold the
-// observations alone, and log lines never print a request URL. FRED allows 120 requests a
+// With a free key (https://fred.stlouisfed.org/docs/api/api_key.html) in FRED_API_KEY, series come
+// from the API; without one, from the same public CSV downloads FRED's graph pages offer, cached
+// in the same form. The key is only ever sent to the API: cached files hold the observations
+// alone, and log lines never print a request URL. FRED allows 120 requests a
 // minute; requests run one at a time with a pause, and each series is cached in its own file, so
 // an interrupted fetch picks up where it stopped. Quarterly and monthly series are averaged (or
 // summed) into calendar years here, keeping only complete years.
@@ -261,18 +262,94 @@ function wantedSeries(counties: readonly string[]): string[] {
   ];
 }
 
+/** How series are read: the API with a key, or the public CSV downloads without one. */
+interface FredClient {
+  /** A series' observations, or null when FRED has no series by that id */
+  observations(id: string): Promise<FredObservation[] | null>;
+  /** A series' units text, such as "Millions of Chained 2017 Dollars", or null */
+  units(id: string): Promise<string | null>;
+}
+
+function apiClient(key: string): FredClient {
+  return {
+    async observations(id) {
+      const body = await apiGet('series/observations', { series_id: id }, key);
+      if (body == null) return null;
+      return ((body.observations as FredObservation[] | undefined) ?? []).map(
+        ({ date, value }) => ({ date, value })
+      );
+    },
+    async units(id) {
+      const body = await apiGet('series', { series_id: id }, key);
+      const info = (body?.seriess as { units?: string }[] | undefined)?.[0];
+      return info?.units ?? null;
+    },
+  };
+}
+
+const PUBLIC = 'https://fred.stlouisfed.org';
+const PUBLIC_HEADERS = {
+  'User-Agent': 'Rankodex data builder (+https://rankodex.com)',
+};
+
+/**
+ * Observations from a fredgraph.csv download ("observation_date,<ID>" then one date and value
+ * per line). Empty or "." values are kept as "." (missing), as the API reports them. Null when
+ * the text is not that CSV.
+ */
+export function parseFredCsv(text: string): FredObservation[] | null {
+  const lines = text.trim().split(/\r?\n/);
+  if (!/^observation_date,/i.test(lines[0] ?? '')) return null;
+  return lines.slice(1).flatMap((line) => {
+    const [date = '', value = ''] = line.split(',').map((x) => x.trim());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+    return [{ date, value: value === '' ? '.' : value }];
+  });
+}
+
+/** GETs a public FRED page; null on 404, retrying transient failures. */
+async function publicGet(url: string): Promise<string | null> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(url, { headers: PUBLIC_HEADERS });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } catch (err) {
+      if (attempt >= 3) throw err;
+      await sleep(2000 * 2 ** attempt);
+    }
+  }
+}
+
+/** The keyless client: fredgraph.csv for observations, the series page for its units. */
+const publicClient: FredClient = {
+  async observations(id) {
+    const text = await publicGet(
+      `${PUBLIC}/graph/fredgraph.csv?${new URLSearchParams({ id })}`
+    );
+    if (text == null) return null;
+    const parsed = parseFredCsv(text);
+    if (parsed == null) throw new Error('unexpected content (not the CSV)');
+    return parsed;
+  },
+  async units(id) {
+    const html = await publicGet(`${PUBLIC}/series/${encodeURIComponent(id)}`);
+    return /Chained \d{4} Dollars/i.exec(html ?? '')?.[0] ?? null;
+  },
+};
+
 export async function fetchFred(
   dir: string,
   countyEntities: string,
   refresh: boolean
 ): Promise<void> {
   const key = fredApiKey();
-  if (key == null) {
-    console.warn(
-      'FRED skipped: set FRED_API_KEY (a free key from https://fred.stlouisfed.org/docs/api/api_key.html)'
+  if (key == null)
+    console.log(
+      'FRED: no FRED_API_KEY, reading the public CSV downloads (a free key from https://fred.stlouisfed.org/docs/api/api_key.html uses the API instead)'
     );
-    return;
-  }
+  const client = key == null ? publicClient : apiClient(key);
   const ids = wantedSeries((await counties(countyEntities)).map((c) => c.fips));
   const todo: string[] = [];
   for (const id of ids)
@@ -283,33 +360,18 @@ export async function fetchFred(
   try {
     const units = unitsFile(dir, REAL_GDP_UNITS_SERIES);
     if (refresh || !(await exists(units))) {
-      const body = await apiGet(
-        'series',
-        { series_id: REAL_GDP_UNITS_SERIES },
-        key
-      );
-      const info = (body?.seriess as { units?: string }[] | undefined)?.[0];
-      await writeJson(units, { units: info?.units ?? null });
+      await writeJson(units, {
+        units: await client.units(REAL_GDP_UNITS_SERIES),
+      });
       await sleep(PAUSE_MS);
     }
     let done = 0;
     let failed = 0;
     for (const id of todo) {
       try {
-        const body = await apiGet(
-          'series/observations',
-          { series_id: id },
-          key
-        );
+        const observations = await client.observations(id);
         const cached: CachedSeries =
-          body == null
-            ? { id, missing: true }
-            : {
-                id,
-                observations: (
-                  (body.observations as FredObservation[] | undefined) ?? []
-                ).map(({ date, value }) => ({ date, value })),
-              };
+          observations == null ? { id, missing: true } : { id, observations };
         await writeJson(seriesFile(dir, id), cached);
       } catch (err) {
         if (err instanceof FredKeyError) throw err;

@@ -197,13 +197,14 @@ What the build decides for each metric (`scripts/build-data.ts`, rules in
   `fbi.ts` (crime rates; signed download links) and `bls.ts` (unemployment and
   wages; skipped unless `DATA_CONTACT_EMAIL` is set, as BLS rejects anonymous
   user agents; a rebuild without it drops the BLS topics, so do not commit that)
-  and `fred.ts` (FRED API, one cached JSON per series: state house price change,
+  and `fred.ts` (FRED, one cached JSON per series: state house price change,
   homeownership, rental vacancy, permits per 1,000, real GDP per person and
-  growth; county house price change and per capita income; skipped unless
-  `FRED_API_KEY` is set, and the same rule applies: do not commit a rebuild that
-  dropped the FRED topics). Cached pages are read in sorted order, so a rebuild
-  from the same cache and downloads writes the same files; a topic from another
-  source is dated by its newest downloaded file.
+  growth; county house price change and per capita income; the API when
+  `FRED_API_KEY` is set, otherwise the public fredgraph.csv downloads; a full
+  county fetch is about 6,200 series, roughly 2.5 hours). Cached pages are read
+  in sorted order, so a rebuild from the same cache and downloads writes the
+  same files; a topic from another source is dated by its newest downloaded
+  file.
 - Data stories: `scripts/build-stories.ts` runs at the end of the data build and
   writes `public/data/stories` (one JSON per story plus `index.json` with card
   thumbnails). Hand-written stories are defined in `src/content/storyDefs.ts`;
