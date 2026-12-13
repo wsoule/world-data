@@ -1362,6 +1362,18 @@ async function writeType(
   };
 }
 
+/** Ids of the places of `type` in the dataset this build replaces (empty when there is none). */
+async function publishedIds(type: EntityType): Promise<Set<string>> {
+  try {
+    const list = JSON.parse(
+      await readFile(path.join(OUT, type, 'entities.json'), 'utf8')
+    ) as { id: string }[];
+    return new Set(list.map((e) => e.id));
+  } catch {
+    return new Set();
+  }
+}
+
 async function main(): Promise<void> {
   // Sorted, so pages are always read in the same order: readdir order depends on the file
   // system, and it decides the order of values.json and which page's value wins a conflict.
@@ -1389,8 +1401,14 @@ async function main(): Promise<void> {
     parsed.push(page);
   }
   console.log(`${parsed.length} pages with structured tables`);
-  // US cities that only one ranking page lists are left out (see placesListedOnFewerThan).
-  const singleListCities = placesListedOnFewerThan(parsed, 'city', 2);
+  // US cities that only one ranking page lists are left out (see placesListedOnFewerThan),
+  // unless they are already published: a live place page never disappears because of this rule.
+  const publishedCities = await publishedIds('city');
+  const singleListCities = new Set(
+    [...placesListedOnFewerThan(parsed, 'city', 2)].filter(
+      (id) => !publishedCities.has(id)
+    )
+  );
   if (singleListCities.size > 0) {
     warn(
       'city-on-one-page',
