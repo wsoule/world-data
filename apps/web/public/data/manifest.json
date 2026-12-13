@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-05T01:21:33.905Z",
+  "generatedAt": "2026-12-13T18:51:13.098Z",
   "source": "https://worldpopulationreview.com",
   "types": [
     {
@@ -8,8 +8,8 @@
       "singular": "Country",
       "prefix": "country-rankings",
       "entities": 235,
-      "metrics": 4951,
-      "numericMetrics": 3259,
+      "metrics": 4955,
+      "numericMetrics": 3263,
       "topics": 1722
     },
     {
@@ -18,9 +18,9 @@
       "singular": "State",
       "prefix": "state-rankings",
       "entities": 51,
-      "metrics": 4209,
-      "numericMetrics": 2637,
-      "topics": 1265
+      "metrics": 4226,
+      "numericMetrics": 2655,
+      "topics": 1268
     },
     {
       "id": "city",
@@ -28,18 +28,18 @@
       "singular": "US City",
       "prefix": "us-city-rankings",
       "entities": 477,
-      "metrics": 100,
-      "numericMetrics": 95,
-      "topics": 26
+      "metrics": 98,
+      "numericMetrics": 93,
+      "topics": 25
     },
     {
       "id": "world-city",
       "label": "World Cities",
       "singular": "World City",
       "prefix": "world-city-rankings",
-      "entities": 1103,
-      "metrics": 65,
-      "numericMetrics": 58,
+      "entities": 1102,
+      "metrics": 64,
+      "numericMetrics": 57,
       "topics": 21
     },
     {
@@ -48,9 +48,9 @@
       "singular": "County",
       "prefix": "us-county-rankings",
       "entities": 3094,
-      "metrics": 61,
-      "numericMetrics": 59,
-      "topics": 20
+      "metrics": 64,
+      "numericMetrics": 62,
+      "topics": 22
     }
   ],
   "categories": [
@@ -72,7 +72,7 @@
     {
       "id": "economics",
       "label": "Economics",
-      "topics": 396
+      "topics": 400
     },
     {
       "id": "education",
