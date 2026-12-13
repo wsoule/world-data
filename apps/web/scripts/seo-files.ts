@@ -380,7 +380,10 @@ async function main(): Promise<void> {
       );
       const indexable =
         canonicalTopicSlug(type, topic.slug) === topic.slug &&
-        isIndexableTopic(topicCoverage(topic, (id) => metrics.get(id)));
+        isIndexableTopic(
+          topicCoverage(topic, (id) => metrics.get(id)),
+          type
+        );
       if (topic.url == null)
         for (const a of new Set(topic.sources.map((x) => agencyOf(x.name))))
           if (a != null) agencies.set(a, (agencies.get(a) ?? 0) + 1);

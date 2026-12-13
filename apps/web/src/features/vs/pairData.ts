@@ -43,6 +43,7 @@ import {
 import { formatInt, formatValue } from '~/lib/format';
 import { breadcrumbs, faqPage } from '~/lib/seo';
 import type { Crumb, QA } from '~/seo/content';
+import { isIndexedPair } from '~/seo/indexing';
 import { SITE } from '~/site';
 
 /** One compared place: enough for its name, flag and profile link. */
@@ -360,7 +361,8 @@ export function buildPairPageData(
       faq,
       crumbs,
       jsonLd: [breadcrumbs(crumbs), ...(faq.length > 0 ? [faqPage(faq)] : [])],
-      noindex: score.total < MIN_PAIR_METRICS,
+      // Thin matchups, and matchups outside the most populous places (isIndexedPair), are noindex.
+      noindex: score.total < MIN_PAIR_METRICS || !isIndexedPair(type, ia, ib),
     },
   };
 }

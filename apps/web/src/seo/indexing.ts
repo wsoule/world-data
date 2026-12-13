@@ -9,8 +9,22 @@
 
 import type { EntityType, Metric, TopicFile } from '../data/types';
 
-/** A topic needs one numeric or categorical metric covering this many places to be indexed. */
-export const MIN_TOPIC_PLACES = 10;
+/** A topic needs a numeric metric covering this many places to be indexed. */
+export const MIN_TOPIC_PLACES = 20;
+
+/**
+ * A topic with no numeric metric that covers MIN_TOPIC_PLACES places (a list of yes/no or
+ * category answers, such as "states where X is legal") needs a categorical metric covering this
+ * many places of its type: about half of them. A categorical list of a few places copies its
+ * source table and adds nothing a reader cannot get there, so it stays out of the index.
+ */
+export const MIN_CATEGORICAL_PLACES: Readonly<Record<EntityType, number>> = {
+  country: 100,
+  state: 26,
+  city: 50,
+  'world-city': 100,
+  county: 100,
+};
 
 /** Most places one numeric metric, and one categorical metric, of a topic covers. */
 export interface TopicCoverage {
@@ -46,14 +60,19 @@ export function topicCoverage(
 
 /**
  * Whether a topic page is worth indexing: it has a numeric metric (a chart, a map, correlations)
- * or a categorical metric (a categorical answer and map) covering at least MIN_TOPIC_PLACES
- * places. Text-only tables and lists of a handful of places stay prerendered and linked, but are
- * marked "noindex, follow" and left out of the sitemap.
+ * covering at least MIN_TOPIC_PLACES places, or a categorical metric covering about half the
+ * places of its type (MIN_CATEGORICAL_PLACES). Text-only tables, short lists and partial
+ * categorical lists stay prerendered and linked, but are marked "noindex, follow" and left out
+ * of the sitemap, so search engines judge the site on the pages that add something.
  */
-export function isIndexableTopic(coverage: TopicCoverage): boolean {
+export function isIndexableTopic(
+  coverage: TopicCoverage,
+  type: EntityType
+): boolean {
   return (
     coverage.numeric >= MIN_TOPIC_PLACES ||
-    coverage.categorical >= MIN_TOPIC_PLACES
+    coverage.categorical >=
+      Math.max(MIN_TOPIC_PLACES, MIN_CATEGORICAL_PLACES[type])
   );
 }
 
@@ -67,20 +86,56 @@ export const MIN_PLACE_METRICS = 10;
 export const MIN_WIDELY_RANKED_METRICS = 5;
 
 /**
+ * Smallest population a place needs for its profile to be indexed, per place type. There are
+ * over 3,000 counties and every profile is built from the same table rows, so only counties
+ * with enough people to be searched for get indexed; the rest stay reachable, marked noindex.
+ */
+export const MIN_INDEXED_POPULATION: Readonly<
+  Partial<Record<EntityType, number>>
+> = {
+  county: 100_000,
+};
+
+/**
  * Whether a place profile is worth indexing: it has at least MIN_PLACE_METRICS numeric metrics,
- * and at least MIN_WIDELY_RANKED_METRICS of them rank enough of its type and have a better and a
+ * at least MIN_WIDELY_RANKED_METRICS of them rank enough of its type and have a better and a
  * worse end, so the page can name real strengths and weak spots instead of saying "Not enough
- * widely ranked metrics" (every world city today). Thin profiles stay reachable but are marked
- * noindex and left out of the sitemap.
+ * widely ranked metrics" (every world city today), and the place is large enough for its type
+ * (MIN_INDEXED_POPULATION). Other profiles stay reachable but are marked noindex and left out
+ * of the sitemap.
  */
 export function isIndexablePlace(
   metricCount: number,
-  widelyRanked: number
+  widelyRanked: number,
+  type: EntityType,
+  population: number | null | undefined
 ): boolean {
+  const minPop = MIN_INDEXED_POPULATION[type];
   return (
     metricCount >= MIN_PLACE_METRICS &&
-    widelyRanked >= MIN_WIDELY_RANKED_METRICS
+    widelyRanked >= MIN_WIDELY_RANKED_METRICS &&
+    (minPop == null || (population ?? 0) >= minPop)
   );
+}
+
+/**
+ * Head-to-head pages are indexed only when both places are among this many most populous of
+ * their type: the matchups people search for ("California vs Texas"). The other matchup pages
+ * stay prerendered and linked from both profiles, marked noindex. Types left out index none.
+ */
+export const INDEXED_PAIR_TOP: Readonly<Partial<Record<EntityType, number>>> = {
+  state: 20,
+  country: 25,
+  city: 15,
+};
+
+/**
+ * Whether a matchup page is in the index: both places (entity indexes, which are population
+ * ranks since entities.json is ordered by population) are within INDEXED_PAIR_TOP for the type.
+ */
+export function isIndexedPair(type: EntityType, a: number, b: number): boolean {
+  const top = INDEXED_PAIR_TOP[type] ?? 0;
+  return a < top && b < top;
 }
 
 /**

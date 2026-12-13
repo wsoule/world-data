@@ -367,7 +367,8 @@ export function topicSummary(
 ): PageSummary {
   const type = ds.type;
   const noindex = !isIndexableTopic(
-    topicCoverage(topic, (id) => ds.metric(id))
+    topicCoverage(topic, (id) => ds.metric(id)),
+    type.id
   );
   // An alias names its primary page, as its canonical tag does (a thin page keeps its own).
   const path = `/topics/${type.id}/${
@@ -826,7 +827,7 @@ export function placeSummary(ds: Dataset, index: number): PageSummary {
     faq,
     crumbs,
     jsonLd: [place, breadcrumbs(crumbs), faqPage(faq)],
-    noindex: !isIndexablePlace(all.length, widelyRanked),
+    noindex: !isIndexablePlace(all.length, widelyRanked, ds.type.id, e.pop),
   };
 }
 

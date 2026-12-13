@@ -147,7 +147,8 @@ export function prerenderPages(dataDir: string): PrerenderPage[] {
     );
     const known = metrics.get(t.type);
     const indexable = isIndexableTopic(
-      topicCoverage(file, (id) => known?.get(id))
+      topicCoverage(file, (id) => known?.get(id)),
+      t.type
     );
     const date =
       newestDate([t.updated]) ??

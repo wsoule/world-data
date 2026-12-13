@@ -21,7 +21,7 @@ export const NOINDEX_TOPICS_PATH = 'pages/noindex-topics.json';
 
 /**
  * Keys ("<type>/<slug>") of the topics whose pages are noindex: no numeric or categorical
- * metric covers MIN_TOPIC_PLACES places (isIndexableTopic). Deciding that takes each topic's
+ * metric covers enough places (isIndexableTopic). Deciding that takes each topic's
  * file, so pages that only know the topics index (suggestions, category hubs) read this list.
  * Sorted, so the file is stable between builds.
  */
@@ -34,7 +34,12 @@ export function noindexTopicKeys(
 ): string[] {
   const out: string[] = [];
   for (const t of topics)
-    if (!isIndexableTopic(topicCoverage(t, (id) => metricOf(t.type, id))))
+    if (
+      !isIndexableTopic(
+        topicCoverage(t, (id) => metricOf(t.type, id)),
+        t.type
+      )
+    )
       out.push(`${t.type}/${t.slug}`);
   return out.sort();
 }

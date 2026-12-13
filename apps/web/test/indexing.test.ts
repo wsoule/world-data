@@ -15,8 +15,12 @@ import type {
 import { placeSummary, topicSummary } from '../src/seo/content';
 import {
   canonicalTopicSlug,
+  INDEXED_PAIR_TOP,
   isIndexablePlace,
   isIndexableTopic,
+  isIndexedPair,
+  MIN_CATEGORICAL_PLACES,
+  MIN_INDEXED_POPULATION,
   MIN_PLACE_METRICS,
   MIN_TOPIC_PLACES,
   MIN_WIDELY_RANKED_METRICS,
@@ -114,29 +118,64 @@ describe('topicCoverage', () => {
 });
 
 describe('isIndexableTopic', () => {
-  test(`needs a numeric or categorical metric covering ${MIN_TOPIC_PLACES} places`, () => {
+  test(`needs a numeric metric covering ${MIN_TOPIC_PLACES} places`, () => {
     expect(
-      isIndexableTopic({ numeric: MIN_TOPIC_PLACES, categorical: 0 })
+      isIndexableTopic({ numeric: MIN_TOPIC_PLACES, categorical: 0 }, 'state')
     ).toBe(true);
     expect(
-      isIndexableTopic({ numeric: 0, categorical: MIN_TOPIC_PLACES })
-    ).toBe(true);
-    expect(
-      isIndexableTopic({
-        numeric: MIN_TOPIC_PLACES - 1,
-        categorical: MIN_TOPIC_PLACES - 1,
-      })
+      isIndexableTopic(
+        { numeric: MIN_TOPIC_PLACES - 1, categorical: 0 },
+        'state'
+      )
     ).toBe(false);
+  });
+
+  test('needs a categorical metric covering about half the type', () => {
+    const half = MIN_CATEGORICAL_PLACES.state;
+    expect(isIndexableTopic({ numeric: 0, categorical: half }, 'state')).toBe(
+      true
+    );
+    expect(
+      isIndexableTopic({ numeric: 0, categorical: half - 1 }, 'state')
+    ).toBe(false);
+    expect(isIndexableTopic({ numeric: 0, categorical: half }, 'country')).toBe(
+      false
+    );
   });
 });
 
 describe('isIndexablePlace', () => {
   test('needs enough metrics and enough widely ranked ones', () => {
-    expect(isIndexablePlace(MIN_PLACE_METRICS, MIN_WIDELY_RANKED_METRICS)).toBe(
-      true
+    expect(
+      isIndexablePlace(
+        MIN_PLACE_METRICS,
+        MIN_WIDELY_RANKED_METRICS,
+        'state',
+        null
+      )
+    ).toBe(true);
+    expect(isIndexablePlace(MIN_PLACE_METRICS - 1, 50, 'state', null)).toBe(
+      false
     );
-    expect(isIndexablePlace(MIN_PLACE_METRICS - 1, 50)).toBe(false);
-    expect(isIndexablePlace(200, MIN_WIDELY_RANKED_METRICS - 1)).toBe(false);
+    expect(
+      isIndexablePlace(200, MIN_WIDELY_RANKED_METRICS - 1, 'state', null)
+    ).toBe(false);
+  });
+
+  test('indexes only counties with enough people', () => {
+    const min = MIN_INDEXED_POPULATION.county ?? 0;
+    expect(isIndexablePlace(200, 50, 'county', min)).toBe(true);
+    expect(isIndexablePlace(200, 50, 'county', min - 1)).toBe(false);
+    expect(isIndexablePlace(200, 50, 'county', null)).toBe(false);
+  });
+});
+
+describe('isIndexedPair', () => {
+  test('indexes matchups between the most populous places only', () => {
+    const top = INDEXED_PAIR_TOP.state ?? 0;
+    expect(isIndexedPair('state', 0, top - 1)).toBe(true);
+    expect(isIndexedPair('state', 0, top)).toBe(false);
+    expect(isIndexedPair('county', 0, 1)).toBe(false);
   });
 });
 
@@ -268,7 +307,11 @@ describe('placeSummary noindex', () => {
   test('indexes places with widely ranked metrics', () => {
     expect(noindex('country', 'japan')).toBe(false);
     expect(noindex('state', 'texas')).toBe(false);
-    expect(noindex('county', 'autauga-county-al')).toBe(false);
+    expect(noindex('county', 'los-angeles-county-ca')).toBe(false);
+  });
+
+  test('marks small counties noindex', () => {
+    expect(noindex('county', 'autauga-county-al')).toBe(true);
   });
 
   test('marks world cities, which have no widely ranked metric, noindex', () => {
