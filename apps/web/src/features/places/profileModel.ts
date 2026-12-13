@@ -4,6 +4,7 @@
 
 import { pearson, percentile, spearman } from '@world-data/stats';
 
+import { FRED } from '~/data/external';
 import { isRankColumn, rankOrder } from '~/data/rankOrder';
 import type { EntityType, Metric } from '~/data/types';
 import { SITE } from '~/site';
@@ -830,6 +831,12 @@ export function agencyOf(id: number, type: EntityType): string | null {
   if (id < 900_000 || id >= 1_000_000) return null;
   const block = Math.floor((id - 900_000) / 100);
   if (block === 0) return type === 'country' ? 'World Bank' : 'BEA';
+  // FRED republishes other agencies' series; cite the agency that produced each one.
+  if (block === 9) {
+    if (id <= FRED.housePriceChange5y) return 'FHFA';
+    if (id <= FRED.permitsPer1000) return 'Census';
+    return 'BEA';
+  }
   return (
     [
       null,

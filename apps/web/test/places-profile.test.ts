@@ -524,6 +524,11 @@ describe('sourceNote', () => {
     // Countries' price level is the World Bank's PPP ratio; states' is BEA's.
     expect(agencyOf(900_001, 'country')).toBe('World Bank');
     expect(agencyOf(900_001, 'state')).toBe('BEA');
+    // FRED series credit the agency that produced them.
+    expect(agencyOf(900_901, 'county')).toBe('FHFA');
+    expect(agencyOf(900_913, 'state')).toBe('Census');
+    expect(agencyOf(900_921, 'state')).toBe('BEA');
+    expect(agencyOf(900_931, 'county')).toBe('BEA');
   });
 
   test('credits World Population Review only with a known year', () => {

@@ -139,8 +139,9 @@ export function isIndexedPair(type: EntityType, a: number, b: number): boolean {
 }
 
 /**
- * Topic pages that only retitle another topic page: same place type, same metrics, same places
- * (the source publishes some tables under several titles). Each maps to the primary page its
+ * Topic pages that only retitle another topic page: same place type, same places, and the same
+ * metrics or a subset of the primary's (the source publishes some tables under several titles,
+ * and sometimes drops a column from one copy). Each maps to the primary page its
  * canonical tag names, and it is left out of the sitemap.
  *
  * The rule, applied to every such group of exact duplicates:
@@ -200,7 +201,9 @@ export const TOPIC_ALIASES: Readonly<
     'abortion-bans-by-state': 'abortion-laws-by-state',
     'appalachian-mountains-states': 'appalachian-states',
     'thc-gummies-legal-states': 'cbd-legal-states',
-    'cheapest-states-to-live-in': 'least-expensive-states',
+    'cheapest-states-to-live-in': 'cost-of-living-index-by-state',
+    'least-expensive-states': 'cost-of-living-index-by-state',
+    'most-expensive-states-to-live-in': 'cost-of-living-index-by-state',
     'same-sex-marriage-states': 'gay-marriage-by-state',
     'highest-point-in-each-state': 'tallest-mountain-by-state',
     'most-mountainous-states': 'tallest-mountain-by-state',
@@ -220,7 +223,6 @@ export const TOPIC_ALIASES: Readonly<
 export const SEPARATE_DUPLICATES: readonly (readonly string[])[] = [
   ['state/coldest-states', 'state/hottest-states'],
   ['state/dumbest-states', 'state/smartest-states'],
-  ['state/least-expensive-states', 'state/most-expensive-states-to-live-in'],
   ['state/free-states', 'state/slave-states', 'state/union-states'],
   ['state/least-free-states', 'state/most-free-states'],
   ['state/least-obese-states', 'state/most-obese-states'],

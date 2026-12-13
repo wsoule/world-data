@@ -53,7 +53,7 @@ export const DIRECT_SOURCES: readonly DirectSource[] = [
     dataset: 'Census Geocoder',
     url: 'https://geocoding.geo.census.gov/',
     provides:
-      'The metro area and Census place of each US city, looked up from its coordinates, so figures published for metro areas (BEA price levels, BLS wages) and Census places (ACS) reach the right cities.',
+      'The metro area and Census place of each US city, looked up from its coordinates, so figures published for metro areas (BEA price levels) and Census places (ACS) reach the right cities.',
     topics: [{ type: 'city', slug: 'cost-of-living-by-city' }],
   },
   {
@@ -84,23 +84,43 @@ export const DIRECT_SOURCES: readonly DirectSource[] = [
     publisher: 'US Bureau of Labor Statistics',
     dataset: 'Local Area Unemployment Statistics',
     url: 'https://www.bls.gov/lau/',
-    provides: 'Annual average unemployment rates for states and counties.',
+    provides:
+      'Annual average unemployment rates for states and counties, read from BLS or, when BLS refuses the download, from the identical series FRED republishes.',
     topics: [
       { type: 'state', slug: 'unemployment-rate-by-state-bls' },
       { type: 'county', slug: 'unemployment-rate-by-county-bls' },
     ],
   },
   {
-    id: 'bls-oews',
-    publisher: 'US Bureau of Labor Statistics',
-    dataset: 'Occupational Employment and Wage Statistics',
-    url: 'https://www.bls.gov/oes/',
+    id: 'fhfa-hpi',
+    publisher: 'US Federal Housing Finance Agency',
+    dataset: 'All-Transactions House Price Index (read through FRED)',
+    url: 'https://www.fhfa.gov/data/hpi',
     provides:
-      'Average and median annual wages across all jobs, for states and for metro areas, which each city takes from the metro it is in.',
+      'House price change over one and five years, from yearly averages of the index, for states and for the counties FHFA covers.',
     topics: [
-      { type: 'state', slug: 'average-wage-by-state' },
-      { type: 'city', slug: 'average-wage-by-city' },
+      { type: 'state', slug: 'house-price-growth-by-state' },
+      { type: 'county', slug: 'house-price-growth-by-county' },
     ],
+  },
+  {
+    id: 'fred',
+    publisher: 'Federal Reserve Bank of St. Louis',
+    dataset: 'FRED (Federal Reserve Economic Data)',
+    url: 'https://fred.stlouisfed.org/',
+    provides:
+      'State and county series from other agencies, one series per place: FHFA house prices, Census homeownership, rental vacancy and building permits (per 1,000 residents, with Census population), BEA real GDP per person and its growth, BEA per capita personal income by county, and BLS unemployment rates.',
+    topics: [
+      { type: 'state', slug: 'house-price-growth-by-state' },
+      { type: 'state', slug: 'homeownership-rate-by-state' },
+      { type: 'state', slug: 'housing-permits-by-state' },
+      { type: 'state', slug: 'real-gdp-per-capita-by-state' },
+      { type: 'county', slug: 'house-price-growth-by-county' },
+      { type: 'county', slug: 'per-capita-income-by-county' },
+      { type: 'state', slug: 'unemployment-rate-by-state-bls' },
+      { type: 'county', slug: 'unemployment-rate-by-county-bls' },
+    ],
+    note: 'A research database of the Federal Reserve Bank of St. Louis that republishes other agencies’ series; each topic also credits the agency that produced the data.',
   },
   {
     id: 'cdc-places',

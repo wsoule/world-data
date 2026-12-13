@@ -333,8 +333,9 @@ export interface HeadlineOverride {
  *   statewide average temperature (900401, from Climate by State): the source's own Average
  *   Temperature (20530) copies whole rows between states (Georgia carries Florida's 72.6 °F,
  *   NOAA has 64.2 °F).
- * - least-expensive-states (and its alias cheapest-states-to-live-in) leads with the overall
- *   cost of living index, not the grocery sub-index its first table starts with.
+ * - cost-of-living-index-by-state (and its aliases cheapest-states-to-live-in,
+ *   least-expensive-states and most-expensive-states-to-live-in) leads with the overall cost of
+ *   living index, not the grocery sub-index the first table starts with.
  * - gay-marriage-by-state leads with same-sex marriages rather than all married couples, like
  *   its alias same-sex-marriage-states.
  * - highest-paid-government-leaders-in-the-world (and its alias) leads with the head of
@@ -409,7 +410,7 @@ export const HEADLINES: Readonly<Record<string, HeadlineOverride>> = {
     note: NOAA_NOTE,
     source: NOAA_SOURCE,
   },
-  'state/least-expensive-states': { metric: 20648 },
+  'state/cost-of-living-index-by-state': { metric: 20425 },
   'state/gay-marriage-by-state': { metric: 21276 },
   'country/highest-paid-government-leaders-in-the-world': { metric: 19841 },
   'city/worst-cities-in-the-us': { metric: 25139 },

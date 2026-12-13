@@ -248,7 +248,7 @@ describe('topicAnswers', () => {
     expect(topic.url).toBeNull();
     const seo = topicSummary(topic, ds, manifest.categories);
     expect(seo.faq.at(-1)?.answer).toBe(
-      'Rankodex built this from Crime in the United States (FBI Crime Data Explorer), fetched Nov 3, 2026.'
+      'Rankodex built this from Crime in the United States (FBI Crime Data Explorer), fetched Nov 18, 2026.'
     );
     const dataset_ = seo.jsonLd[0];
     expect(dataset_.dateModified).toBe(topic.updated);
@@ -454,10 +454,10 @@ describe('topic leads answer the question the title asks', () => {
         expect(`${type}/${alias}: ${a?.id}`).toBe(`${type}/${alias}: ${p?.id}`);
       }
     expect(page('state', 'least-expensive-states').summary).toMatch(
-      /^West Virginia has the lowest COLI Overall Index/
+      /has the lowest Cost of Living Index/
     );
     expect(page('state', 'cheapest-states-to-live-in').summary).toMatch(
-      /^West Virginia has the lowest COLI Overall Index/
+      /has the lowest Cost of Living Index/
     );
   });
 });

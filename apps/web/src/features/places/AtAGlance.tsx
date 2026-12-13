@@ -6,6 +6,7 @@ import {
   CDC_PLACES,
   ELECTIONS,
   FBI_CRIME,
+  FRED,
   NOAA_CLIMATE,
   RPP,
   WORLD_BANK,
@@ -26,7 +27,7 @@ interface Glance {
 const GLANCE: Record<EntityType, { id: number; label: string }[]> = {
   state: [
     { id: ACS.medianHouseholdIncome, label: 'Median household income' },
-    { id: BLS.meanWage, label: 'Average wage' },
+    { id: FRED.realGdpPerCapita, label: 'Real GDP per person' },
     { id: RPP.allItems, label: 'Cost of living' },
     { id: ACS.medianHomeValue, label: 'Median home value' },
     { id: ACS.medianRent, label: 'Median rent' },
@@ -40,6 +41,7 @@ const GLANCE: Record<EntityType, { id: number; label: string }[]> = {
   ],
   county: [
     { id: ACS.medianHouseholdIncome, label: 'Median household income' },
+    { id: FRED.perCapitaIncome, label: 'Income per person' },
     { id: ACS.medianHomeValue, label: 'Median home value' },
     { id: ACS.medianRent, label: 'Median rent' },
     { id: BLS.unemployment, label: 'Unemployment' },
@@ -54,7 +56,6 @@ const GLANCE: Record<EntityType, { id: number; label: string }[]> = {
   ],
   city: [
     { id: ACS.medianHouseholdIncome, label: 'Median household income' },
-    { id: BLS.meanWage, label: 'Average wage (metro)' },
     { id: RPP.allItems, label: 'Cost of living (metro)' },
     { id: ACS.medianHomeValue, label: 'Median home value' },
     { id: ACS.medianRent, label: 'Median rent' },

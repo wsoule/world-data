@@ -97,14 +97,14 @@ describe('summaryExtremes', () => {
 describe('placeSummary', () => {
   const counties = dataset('county');
 
-  test('names Los Angeles County median income once, as a strength', () => {
+  test('names Los Angeles County income once, as a strength', () => {
     const idx = counties.entityBySlug.get('los-angeles-county-ca');
     if (idx == null) throw new Error('missing Los Angeles County');
     const { summary } = placeSummary(counties, idx);
     const best = /It ranks best for (.*?)\. It ranks lowest/.exec(summary)?.[1];
     const lowest = /It ranks lowest for (.*)\.$/.exec(summary)?.[1];
-    expect(best).toMatch(/Median (Household )?Income/);
-    expect(lowest).not.toMatch(/Median (Household )?Income/);
+    expect(best).toMatch(/(Median Household|Per Capita Personal) Income/);
+    expect(lowest).not.toMatch(/Income/);
   });
 
   test('reads ties with rankText and keeps the FAQ JSON-LD equal to the visible answers', () => {

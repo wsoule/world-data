@@ -93,7 +93,6 @@ export const POLARITY: readonly (readonly [string, Polarity, string])[] = [
   ['country:12635', 0, 'Rank (northernmost point)'],
   ['country:16058', 0, 'Weirdness Rank (Insider Monkey)'],
   ['country:16131', 0, 'Consumption Rank (fast food)'],
-  ['world-city:25620', 0, 'Population Density Rank'],
   // The Economist's Safe Cities Index and CEOWorld's security scores, higher for safer cities
   // (US cities about 75, Indian about 54).
   ['world-city:25132', 1, 'Security Score Via CEOWorld'],
@@ -113,7 +112,6 @@ export const POLARITY: readonly (readonly [string, Polarity, string])[] = [
   ['state:9963', 1, 'Weather'],
   ['state:9964', 1, 'Crime Rate'],
   // The used car price's difference over the national average: a cost.
-  ['state:9797', -1, 'Difference Over Average'],
   // Best-states-for-hiking's 1-10 ratings (Alaska and Arizona 7-9, Alabama 2-4), like 9335.
   ['state:9333', 1, 'Experience Rating'],
   ['state:9334', 1, 'Trail Diversity'],

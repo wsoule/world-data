@@ -97,6 +97,19 @@ const setKey = (ids: readonly number[]): string =>
   [...ids].sort((a, b) => a - b).join(',');
 
 /**
+ * Whether a topic of shape `own` ("<metric ids>|<entity indexes>", see setKey) only retitles one
+ * of shape `primary`: the same places, and its metrics all on the primary page, so the canonical
+ * tag points at a page that shows everything the alias does.
+ */
+export function retitles(own: string, primary: string): boolean {
+  const [ownMetrics = '', ownPlaces = ''] = own.split('|');
+  const [mainMetrics = '', mainPlaces = ''] = primary.split('|');
+  if (ownPlaces !== mainPlaces) return false;
+  const main = new Set(mainMetrics.split(','));
+  return ownMetrics.split(',').every((id) => main.has(id));
+}
+
+/**
  * Fails the build when a TOPIC_ALIASES entry no longer retitles its primary (a data rebuild
  * changed one of them), since its canonical tag would then hide a different page.
  */
@@ -109,13 +122,14 @@ function assertAliases(
     const primary = canonicalTopicSlug(t.type, t.slug);
     if (primary === t.slug) continue;
     const own = shape.get(`${t.type}/${t.slug}`);
-    if (own == null || own !== shape.get(`${t.type}/${primary}`)) {
+    const main = shape.get(`${t.type}/${primary}`);
+    if (own == null || main == null || !retitles(own, main)) {
       broken.push(`${t.type}/${t.slug} -> ${primary}`);
     }
   }
   if (broken.length > 0) {
     throw new Error(
-      `TOPIC_ALIASES (src/seo/indexing.ts) names pages that are no longer exact duplicates:\n${broken.join('\n')}`
+      `TOPIC_ALIASES (src/seo/indexing.ts) names pages that no longer retitle their primary:\n${broken.join('\n')}`
     );
   }
 }

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { retitles } from '../scripts/prerender-pages';
 import { Dataset } from '../src/data/dataset';
 import type {
   Entity,
@@ -216,6 +217,15 @@ describe('canonicalTopicSlug', () => {
   });
 });
 
+describe('retitles', () => {
+  test('accepts the same places with the same or fewer metrics', () => {
+    expect(retitles('1,2|5,6', '1,2|5,6')).toBe(true);
+    expect(retitles('1|5,6', '1,2|5,6')).toBe(true);
+    expect(retitles('1,3|5,6', '1,2|5,6')).toBe(false);
+    expect(retitles('1,2|5', '1,2|5,6')).toBe(false);
+  });
+});
+
 describe('TOPIC_ALIASES against the data', () => {
   const bySlug = new Map(topicsIndex.map((t) => [`${t.type}/${t.slug}`, t]));
   const aliases = Object.entries(TOPIC_ALIASES).flatMap(([type, map]) =>
@@ -231,8 +241,10 @@ describe('TOPIC_ALIASES against the data', () => {
       expect(bySlug.has(`${type}/${alias}`)).toBe(true);
       expect(bySlug.has(`${type}/${primary}`)).toBe(true);
       expect(canonicalTopicSlug(type, primary)).toBe(primary);
-      expect(`${type}/${alias}: ${shapeOf(topicFile(type, alias))}`).toBe(
-        `${type}/${alias}: ${shapeOf(topicFile(type, primary))}`
+      const own = shapeOf(topicFile(type, alias));
+      const main = shapeOf(topicFile(type, primary));
+      expect(`${type}/${alias}: ${retitles(own, main)}`).toBe(
+        `${type}/${alias}: true`
       );
     }
   });

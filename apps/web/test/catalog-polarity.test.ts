@@ -120,11 +120,10 @@ describe('committed metric catalogs', () => {
     ];
     expect(pols('country', women)).toEqual(all('country', women, 1));
     // A higher sheltered share of the homeless and GOCI resilience are good; an ecological
-    // footprint and a used car's price over the average are not.
+    // footprint is not.
     expect(pols('state', [20686])).toEqual(all('state', [20686], 1));
     expect(pols('country', [13322])).toEqual(all('country', [13322], 1));
     expect(pols('country', [19009])).toEqual(all('country', [19009], -1));
-    expect(pols('state', [9797])).toEqual(all('state', [9797], -1));
     // Neither good nor bad for the place: the US trade deficit and balance with a country, air
     // passengers and departures, unemployment benefit levels and lengths.
     const neutralCountry = [19314, 19317, 12848, 18471];
@@ -154,7 +153,7 @@ describe('committed metric catalogs', () => {
     expect(pols('country', [16907, 17200])).toEqual(
       all('country', [16907, 17200], -1)
     );
-    expect(pols('state', [20648])).toEqual(all('state', [20648], -1));
+    expect(pols('state', [20425])).toEqual(all('state', [20425], -1));
     // All eight livable wage columns read the same way, as a cost of living.
     const livable = [24644, 24645, 24647, 24648, 20586, 20587, 20589, 20590];
     expect(pols('state', livable)).toEqual(all('state', livable, -1));
@@ -169,10 +168,8 @@ describe('committed metric catalogs', () => {
     // Rank 1 is the worst: the most water-scarce country, the state wasting the most food.
     expect(pols('country', [19529])).toEqual(all('country', [19529], 1));
     expect(pols('state', [7958])).toEqual(all('state', [7958], 1));
-    // Rank 1 is neither: the northernmost country, the weirdest, the biggest fast-food eater
-    // and the densest world city.
+    // Rank 1 is neither: the northernmost country, the weirdest and the biggest fast-food eater.
     const neutral = [12635, 16058, 16131];
     expect(pols('country', neutral)).toEqual(all('country', neutral, 0));
-    expect(pols('world-city', [25620])).toEqual(all('world-city', [25620], 0));
   });
 });

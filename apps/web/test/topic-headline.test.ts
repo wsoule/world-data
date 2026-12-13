@@ -213,7 +213,7 @@ describe('HEADLINES', () => {
   test("an alias reads its primary page's entry", () => {
     expect(
       headlineOverride({ type: 'state', slug: 'cheapest-states-to-live-in' })
-    ).toEqual(HEADLINES['state/least-expensive-states']);
+    ).toEqual(HEADLINES['state/cost-of-living-index-by-state']);
     expect(
       headlineOverride({ type: 'state', slug: 'same-sex-marriage-states' })
     ).toEqual(HEADLINES['state/gay-marriage-by-state']);
