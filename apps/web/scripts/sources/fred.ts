@@ -17,7 +17,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { FRED } from '../../src/data/external';
+import { BLS, FRED } from '../../src/data/external';
 import { exists } from '../lib/download';
 import {
   type ExternalMetric,
@@ -51,12 +51,28 @@ const STATE_FAMILIES = {
   homeownership: { id: (st) => `${st}HOWN`, perYear: 1, combine: 'mean' },
   rentalVacancy: { id: (st) => `${st}RVAC`, perYear: 1, combine: 'mean' },
   permits: { id: (st) => `${st}BPPRIV`, perYear: 12, combine: 'sum' },
+  // BLS LAUS annual average, keyed by state FIPS.
+  unemployment: {
+    id: (st) => `LAUST${USPS_FIPS[st]}0000000000003A`,
+    perYear: 1,
+    combine: 'mean',
+  },
 } as const satisfies Record<string, Family>;
 
 const COUNTY_FAMILIES = {
   hpi: { id: (fips) => `ATNHPIUS${fips}A`, perYear: 1, combine: 'mean' },
   income: { id: (fips) => `PCPI${fips}`, perYear: 1, combine: 'mean' },
+  unemployment: {
+    id: (fips) => `LAUCN${fips}0000000003A`,
+    perYear: 1,
+    combine: 'mean',
+  },
 } as const satisfies Record<string, Family>;
+
+/** USPS code → two-digit state FIPS. */
+const USPS_FIPS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(FIPS_USPS).map(([fips, code]) => [code, fips])
+);
 
 /** The real GDP series whose units name the chained-dollar base year. */
 const REAL_GDP_UNITS_SERIES = 'ALRGSP';
@@ -148,6 +164,31 @@ const gdpMetrics = (base: number | null): ExternalMetric[] => [
     pol: 1,
   },
 ];
+/**
+ * BLS unemployment rates as FRED republishes them (the LAUS annual averages), under the BLS
+ * topics' own slugs, metric id and key, so those pages keep their URLs when bls.ts is skipped (it
+ * needs DATA_CONTACT_EMAIL). sources/index.ts drops these when bls.ts built the same topic.
+ */
+export const UNEMPLOYMENT_FALLBACK = {
+  state: 'unemployment-rate-by-state-bls',
+  county: 'unemployment-rate-by-county-bls',
+} as const;
+const UNEMPLOYMENT_METRICS: ExternalMetric[] = [
+  {
+    id: BLS.unemployment,
+    key: 'blsUnemployment',
+    header: 'Unemployment Rate (%)',
+    format: 'percAlt',
+    pol: -1,
+  },
+];
+/** The years bls.ts publishes: states from 2010, counties the two latest workbooks. */
+const UNEMPLOYMENT_FROM = { state: 2010, county: 2024 } as const;
+const SOURCE_LAUS: PageLink = {
+  url: 'https://www.bls.gov/lau/',
+  name: 'Local Area Unemployment Statistics - US Bureau of Labor Statistics',
+};
+
 const INCOME_METRICS: ExternalMetric[] = [
   {
     id: FRED.perCapitaIncome,
@@ -506,8 +547,23 @@ export async function fredPages(
   const homes: Observation[] = [];
   const permits: Observation[] = [];
   const gdp: Observation[] = [];
+  const unemployment: Observation[] = [];
+  /** Yearly values from `from` on (the observe() floor is FIRST_YEAR). */
+  const since = (values: ReadonlyMap<number, number>, from: number) =>
+    new Map([...values].filter(([year]) => year >= from));
   for (const code of Object.values(FIPS_USPS)) {
     const identity = { code, state: code };
+    unemployment.push(
+      ...observe(
+        code,
+        identity,
+        'blsUnemployment',
+        since(
+          await readAnnual(dir, s.unemployment, code),
+          UNEMPLOYMENT_FROM.state
+        )
+      )
+    );
     hpi.push(
       ...hpiObservations(code, identity, await readAnnual(dir, s.hpi, code))
     );
@@ -550,6 +606,7 @@ export async function fredPages(
 
   const countyHpi: Observation[] = [];
   const countyIncome: Observation[] = [];
+  const countyUnemployment: Observation[] = [];
   // The counties the ranking pages have, named as the build knows them.
   for (const { id: fips, name } of ctx.known('county')) {
     const county = name.replace(/, [A-Z]{2}$/, '');
@@ -569,6 +626,17 @@ export async function fredPages(
         identity,
         'fredPerCapitaIncome',
         await readAnnual(dir, COUNTY_FAMILIES.income, fips)
+      )
+    );
+    countyUnemployment.push(
+      ...observe(
+        fips,
+        identity,
+        'blsUnemployment',
+        since(
+          await readAnnual(dir, COUNTY_FAMILIES.unemployment, fips),
+          UNEMPLOYMENT_FROM.county
+        )
       )
     );
   }
@@ -655,6 +723,22 @@ export async function fredPages(
       SOURCES.beaIncome,
       INCOME_METRICS,
       countyIncome
+    ),
+    ...page(
+      'state',
+      UNEMPLOYMENT_FALLBACK.state,
+      'Unemployment Rate by State (BLS)',
+      SOURCE_LAUS,
+      UNEMPLOYMENT_METRICS,
+      unemployment
+    ),
+    ...page(
+      'county',
+      UNEMPLOYMENT_FALLBACK.county,
+      'Unemployment Rate by County (BLS)',
+      SOURCE_LAUS,
+      UNEMPLOYMENT_METRICS,
+      countyUnemployment
     ),
   ];
 }

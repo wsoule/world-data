@@ -12,7 +12,7 @@ import {
   parseFredCsv,
   percentChange,
 } from '../scripts/sources/fred';
-import { FRED } from '../src/data/external';
+import { BLS, FRED } from '../src/data/external';
 
 const obs = (pairs: [string, string][]) =>
   pairs.map(([date, value]) => ({ date, value }));
@@ -113,6 +113,9 @@ async function fixturePages(dir: string): Promise<Map<string, ExternalPage>> {
     2024: 300,
   });
   await annual('PCPI49035', { 2024: 64_000 });
+  // BLS unemployment as FRED republishes it: Utah is state FIPS 49.
+  await annual('LAUST490000000000003A', { 2009: 7.3, 2010: 7.8, 2025: 3.2 });
+  await annual('LAUCN490350000000003A', { 2023: 2.9, 2024: 3.1, 2025: 3.3 });
   await put('units/ALRGSP.json', { units: 'Millions of Chained 2017 Dollars' });
 
   const pages = await fredPages(dir, {
@@ -147,6 +150,8 @@ describe('FRED pages from the cache', () => {
       'housing-permits-by-state',
       'per-capita-income-by-county',
       'real-gdp-per-capita-by-state',
+      'unemployment-rate-by-county-bls',
+      'unemployment-rate-by-state-bls',
     ]);
     for (const p of bySlug.values())
       expect(p.sources.map((s) => s.name)).toContain(
@@ -181,6 +186,28 @@ describe('FRED pages from the cache', () => {
       },
     ]);
     expect(hpi?.columns.every((c) => c.pol === 0)).toBe(true);
+  });
+
+  test("unemployment keeps the BLS topics' metric, key and years", () => {
+    const state = bySlug.get('unemployment-rate-by-state-bls');
+    expect(state?.rows).toEqual([
+      {
+        code: 'UT',
+        state: 'UT',
+        blsUnemployment_2010: 7.8,
+        blsUnemployment_2025: 3.2,
+      },
+    ]);
+    expect(state?.columns.map((c) => [c.id, c.pol])).toEqual([
+      [BLS.unemployment, -1],
+      [BLS.unemployment, -1],
+    ]);
+    expect(
+      bySlug.get('unemployment-rate-by-county-bls')?.rows[0]
+    ).toMatchObject({ blsUnemployment_2024: 3.1, blsUnemployment_2025: 3.3 });
+    expect(
+      bySlug.get('unemployment-rate-by-county-bls')?.rows[0]
+    ).not.toHaveProperty('blsUnemployment_2023');
   });
 });
 

@@ -59,6 +59,7 @@ import {
   type BaseAttributes,
   entityOf,
   nameIndex,
+  placesListedOnFewerThan,
   populationOf,
   type Row,
   type RowEntity,
@@ -1388,6 +1389,21 @@ async function main(): Promise<void> {
     parsed.push(page);
   }
   console.log(`${parsed.length} pages with structured tables`);
+  // US cities that only one ranking page lists are left out (see placesListedOnFewerThan).
+  const singleListCities = placesListedOnFewerThan(parsed, 'city', 2);
+  if (singleListCities.size > 0) {
+    warn(
+      'city-on-one-page',
+      `${singleListCities.size} cities left out, e.g. ${[...singleListCities].slice(0, 3).join(', ')}`
+    );
+    for (const page of parsed) {
+      if (page.type !== 'city') continue;
+      page.rows = page.rows.filter((r) => {
+        const id = entityOf('city', r)?.id;
+        return id == null || !singleListCities.has(id);
+      });
+    }
+  }
   for (const page of parsed) {
     const T = db.get(page.prefix);
     if (T != null) ingestPage(page, T, categories);

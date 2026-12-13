@@ -14,7 +14,7 @@ import { fetchCityMetros, readCityMetros } from './census-geo';
 import { electionPages, fetchElections } from './elections';
 import { epaPages, fetchEpa } from './epa';
 import { fbiPages, fetchFbi } from './fbi';
-import { fetchFred, fredPages } from './fred';
+import { fetchFred, fredPages, UNEMPLOYMENT_FALLBACK } from './fred';
 import { fetchNoaa, noaaPages } from './noaa';
 import { fetchWorldBank, worldBankPages } from './worldbank';
 
@@ -120,5 +120,32 @@ export async function sourcePages(
       return list.map((p) => ({ ...p, fetched: p.fetched ?? fetched }));
     })
   );
-  return groups.flat();
+  return withoutShadowedFallbacks(
+    groups.flatMap((list, i) =>
+      list.map((page) => ({ source: sources[i]?.[0] ?? '', page }))
+    )
+  );
+}
+
+/**
+ * Drops FRED's copies of the BLS unemployment topics (UNEMPLOYMENT_FALLBACK) when bls.ts built
+ * the same topic itself, as it does with DATA_CONTACT_EMAIL set: the agency's own download wins,
+ * and each slug is published once.
+ */
+export function withoutShadowedFallbacks(
+  pages: readonly { source: string; page: ExternalPage }[]
+): ExternalPage[] {
+  const key = (p: ExternalPage) => `${p.type}/${p.slug}`;
+  const fromBls = new Set(
+    pages.filter((p) => p.source === 'bls').map((p) => key(p.page))
+  );
+  const fallbacks = new Set<string>(Object.values(UNEMPLOYMENT_FALLBACK));
+  return pages
+    .filter(
+      ({ source, page }) =>
+        source !== 'fred' ||
+        !fallbacks.has(page.slug) ||
+        !fromBls.has(key(page))
+    )
+    .map(({ page }) => page);
 }

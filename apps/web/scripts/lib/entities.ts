@@ -200,3 +200,26 @@ export function populationOf(row: Row): number | null {
   }
   return best ?? finite(row.population);
 }
+
+/**
+ * Ids of the places of `type` that fewer than `min` of `pages` list. The build leaves such US
+ * cities out: one ranking page (a list of 1,800 "whitest cities") can name over a thousand cities
+ * no other page has, and each would get a place page backed by a single statistic.
+ */
+export function placesListedOnFewerThan(
+  pages: readonly { type: EntityType; rows: readonly Row[] }[],
+  type: EntityType,
+  min: number
+): Set<string> {
+  const listings = new Map<string, number>();
+  for (const page of pages) {
+    if (page.type !== type) continue;
+    const ids = new Set<string>();
+    for (const r of page.rows) {
+      const id = entityOf(type, r)?.id;
+      if (id != null) ids.add(id);
+    }
+    for (const id of ids) listings.set(id, (listings.get(id) ?? 0) + 1);
+  }
+  return new Set([...listings].filter(([, n]) => n < min).map(([id]) => id));
+}
