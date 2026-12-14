@@ -155,6 +155,11 @@ deprecated). It deploys the repository's default branch, so merge this work into
    partner links. All are build-time variables: redeploy after changing them.
    Unset, the business pages offer email inquiries to hello@rankodex.com and no
    partner box shows (`apps/web/src/commerce.ts`).
+9. Optional: for product analytics (which pages, searches and buttons people
+   use), create a PostHog project and set its project API key (`phc_…`) as
+   `VITE_POSTHOG_KEY`. Add `VITE_POSTHOG_HOST=https://eu.i.posthog.com` for an
+   EU-cloud project. It keeps nothing in the browser (no cookies), records page
+   views and clicks only, and skips the embed widget. Redeploy after setting it.
 
 The CLI equivalent of steps 1-3 is `railway init`, `railway up` (which uploads
 this checkout, without GitHub autodeploys) and `railway domain`; set the

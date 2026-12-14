@@ -10,7 +10,7 @@ export interface ThirdPartyHost {
   what: string;
   /** Source file under apps/web/src that builds the URL */
   file: string;
-  /** Loaded only when the build turns analytics on (VITE_CF_ANALYTICS_TOKEN) */
+  /** Loaded only when the build turns analytics on (VITE_CF_ANALYTICS_TOKEN or VITE_POSTHOG_KEY) */
   analytics?: true;
 }
 

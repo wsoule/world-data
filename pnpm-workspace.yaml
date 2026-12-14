@@ -2,6 +2,11 @@ packages:
   - packages/*
   - apps/*
 
+# Dependency install scripts that may (true) or may not (false) run. core-js
+# (pulled in by posthog-js) only prints a funding message after install.
+allowBuilds:
+  core-js: false
+
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@types/bun'
@@ -71,6 +76,7 @@ catalog:
   'd3-scale-chromatic': '3.1.0'
   'lucide-react': '1.61.0'
   'minisearch': '7.2.0'
+  'posthog-js': '1.455.4'
   'react': '19.3.1'
   'react-dom': '19.3.1'
   'tailwindcss': '4.3.3'

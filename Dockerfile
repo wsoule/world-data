@@ -9,7 +9,9 @@
 # from VITE_SITE_URL (a Railway service variable or --build-arg). When it is
 # unset, Railway's generated domain is used if there is one, and otherwise
 # https://rankodex.com (src/site-url.ts). VITE_CF_ANALYTICS_TOKEN, also a
-# build-time variable, turns on the Cloudflare Web Analytics beacon (src/site.ts).
+# build-time variable, turns on the Cloudflare Web Analytics beacon, and
+# VITE_POSTHOG_KEY (with VITE_POSTHOG_HOST for the EU cloud) turns on PostHog
+# (src/site.ts).
 # VITE_STRIPE_*_URL (Stripe Payment Links) and VITE_AFFILIATE_*_URL (partner
 # links) turn on the checkout buttons and relocation partners (src/commerce.ts);
 # unset, the business pages fall back to email inquiries and no partner shows.
@@ -55,6 +57,8 @@ ARG VITE_STRIPE_REPORT_URL
 ARG VITE_AFFILIATE_HOMES_URL
 ARG VITE_AFFILIATE_MOVERS_URL
 ARG VITE_AFFILIATE_INSURANCE_URL
+ARG VITE_POSTHOG_KEY
+ARG VITE_POSTHOG_HOST
 ARG RAILWAY_PUBLIC_DOMAIN
 RUN cd packages/stats && pnpm exec tsdown --clean
 RUN if [ -z "$VITE_SITE_URL" ] && [ -n "$RAILWAY_PUBLIC_DOMAIN" ]; then \

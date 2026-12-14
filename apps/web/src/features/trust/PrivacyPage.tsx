@@ -14,7 +14,10 @@ import {
   TrustSection,
   type TrustSectionInfo,
 } from './TrustLayout';
-import { ANALYTICS_TOKEN, SITE } from '~/site';
+import { ANALYTICS_TOKEN, POSTHOG_HOST, POSTHOG_KEY, SITE } from '~/site';
+
+/** Set when the build turns on any visit counting (Cloudflare, PostHog or both). */
+const ANALYTICS = ANALYTICS_TOKEN ?? POSTHOG_KEY;
 
 const FLAG_HOSTS = THIRD_PARTY_HOSTS.filter((h) => h.analytics !== true);
 
@@ -38,7 +41,7 @@ export function PrivacyPage() {
     <TrustLayout
       id="privacy"
       sections={Object.values(SECTIONS).filter(
-        (s) => s !== SECTIONS.analytics || ANALYTICS_TOKEN != null
+        (s) => s !== SECTIONS.analytics || ANALYTICS != null
       )}
       lede={
         <p>
@@ -55,12 +58,11 @@ export function PrivacyPage() {
             what you type in the search box is not sent anywhere.
           </li>
           <li>The site sets no cookies.</li>
-          {ANALYTICS_TOKEN != null ? (
+          {ANALYTICS != null ? (
             <li>
-              There are no advertising or tracking scripts. One small script
-              counts visits without cookies or identifying you, described below.
-              Everything else comes from {SITE.name}’s own address, apart from
-              flag images.
+              There are no advertising scripts. Visits are counted without
+              cookies or identifying you, described below. Everything else comes
+              from {SITE.name}’s own address, apart from flag images.
             </li>
           ) : (
             <li>
@@ -127,21 +129,37 @@ export function PrivacyPage() {
         </p>
       </TrustSection>
 
-      {ANALYTICS_TOKEN != null ? (
+      {ANALYTICS != null ? (
         <TrustSection section={SECTIONS.analytics}>
-          <p>
-            To see which pages are useful and how people find them, the site
-            loads{' '}
-            <OutLink href="https://www.cloudflare.com/web-analytics/">
-              Cloudflare Web Analytics
-            </OutLink>{' '}
-            from <code className="text-sm">static.cloudflareinsights.com</code>.
-            It sets no cookies, keeps nothing in your browser and does not
-            follow you across sites. It reports the page you viewed, the site
-            that linked you here, your browser and device type, your country and
-            how fast the page loaded. {SITE.name} sees only totals, never
-            individual visitors.
-          </p>
+          {ANALYTICS_TOKEN != null ? (
+            <p>
+              To see which pages are useful and how people find them, the site
+              loads{' '}
+              <OutLink href="https://www.cloudflare.com/web-analytics/">
+                Cloudflare Web Analytics
+              </OutLink>{' '}
+              from{' '}
+              <code className="text-sm">static.cloudflareinsights.com</code>. It
+              sets no cookies, keeps nothing in your browser and does not follow
+              you across sites. It reports the page you viewed, the site that
+              linked you here, your browser and device type, your country and
+              how fast the page loaded. {SITE.name} sees only totals, never
+              individual visitors.
+            </p>
+          ) : null}
+          {POSTHOG_KEY != null ? (
+            <p>
+              To learn which pages, searches and tools people use, the site
+              sends page views and clicks to{' '}
+              <OutLink href="https://posthog.com/privacy">PostHog</OutLink> at{' '}
+              <code className="text-sm">{new URL(POSTHOG_HOST).host}</code>. It
+              sets no cookies and keeps nothing in your browser, so each visit
+              is counted on its own and you are never recognized on a later
+              visit or on other sites. It does not record your screen, and page
+              addresses are sent without the part after “?”, where search words
+              and filters are kept, so nothing you type is sent.
+            </p>
+          ) : null}
         </TrustSection>
       ) : null}
 

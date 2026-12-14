@@ -31,6 +31,7 @@ import {
   NOT_FOUND_TITLE,
   PageSpinner,
 } from '~/components/feedback';
+import { PostHogAnalytics } from '~/components/PostHogAnalytics';
 import { cx } from '~/components/ui';
 import { manifestQuery } from '~/data/api';
 import type { CompareSearch } from '~/features/compare/state';
@@ -101,6 +102,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         {children}
         <Scripts />
         <AnalyticsBeacon />
+        <PostHogAnalytics />
       </body>
     </html>
   );
