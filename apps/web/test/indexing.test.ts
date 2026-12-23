@@ -173,10 +173,15 @@ describe('isIndexablePlace', () => {
 
 describe('isIndexedPair', () => {
   test('indexes matchups between the most populous places only', () => {
-    const top = INDEXED_PAIR_TOP.state ?? 0;
-    expect(isIndexedPair('state', 0, top - 1)).toBe(true);
-    expect(isIndexedPair('state', 0, top)).toBe(false);
+    const top = INDEXED_PAIR_TOP.country ?? 0;
+    expect(isIndexedPair('country', 0, top - 1)).toBe(true);
+    expect(isIndexedPair('country', 0, top)).toBe(false);
     expect(isIndexedPair('county', 0, 1)).toBe(false);
+  });
+
+  test('indexes every state matchup', () => {
+    const last = dataset('state').entities.length - 1;
+    expect(isIndexedPair('state', last - 1, last)).toBe(true);
   });
 });
 

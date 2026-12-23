@@ -120,11 +120,13 @@ export function isIndexablePlace(
 
 /**
  * Head-to-head pages are indexed only when both places are among this many most populous of
- * their type: the matchups people search for ("California vs Texas"). The other matchup pages
- * stay prerendered and linked from both profiles, marked noindex. Types left out index none.
+ * their type. Every state matchup counts (there are 51 states, with DC): Google shows small-state
+ * pairs such as "North Dakota vs Utah" as readily as large ones, so population says nothing about
+ * which are searched. The other matchup pages stay prerendered and linked from both profiles,
+ * marked noindex. Types left out index none.
  */
 export const INDEXED_PAIR_TOP: Readonly<Partial<Record<EntityType, number>>> = {
-  state: 20,
+  state: 51,
   country: 25,
   city: 15,
 };
