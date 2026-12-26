@@ -13,7 +13,7 @@ runs:
     # `states` holds machine-specific run state that must be rebuilt per run.
     - name: Restore and save moon cache
       if: github.event_name != 'pull_request'
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         key: ${{ runner.os }}-moon-${{ github.sha }}
         restore-keys: |
@@ -27,7 +27,7 @@ runs:
     # request would win over a newer one from main and force a full rebuild.
     - name: Restore moon cache (pull request)
       if: github.event_name == 'pull_request'
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         key: ${{ runner.os }}-moon-${{ github.sha }}
         restore-keys: |
@@ -40,7 +40,7 @@ runs:
     # .prototools (bun runtime, pnpm package manager, node, moon, gh). The
     # action's own cache layer covers ~/.proto between runs.
     - name: Install proto and moon
-      uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+      uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
       with:
         auto-install: true
         cache: true
