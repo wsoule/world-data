@@ -11,8 +11,23 @@ runs:
     # Persist only the portable parts of moon's cache: moon documents
     # `hashes` and `outputs` as safe to share between environments, while
     # `states` holds machine-specific run state that must be rebuilt per run.
-    - name: Restore moon cache
+    - name: Restore and save moon cache
+      if: github.event_name != 'pull_request'
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        key: ${{ runner.os }}-moon-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-moon-
+        path: |
+          .moon/cache/hashes
+          .moon/cache/outputs
+
+    # Pull requests only restore. GitHub looks in the pull request's own cache
+    # scope before main's, so a cache saved by an earlier push to the same pull
+    # request would win over a newer one from main and force a full rebuild.
+    - name: Restore moon cache (pull request)
+      if: github.event_name == 'pull_request'
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
         key: ${{ runner.os }}-moon-${{ github.sha }}
         restore-keys: |
