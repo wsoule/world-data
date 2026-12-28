@@ -78,6 +78,7 @@ export const TRY_QUERIES = [
   'crime',
   'life expectancy',
   'happiest',
+  'texas vs florida',
   'ca',
   'education',
 ];

@@ -8,8 +8,10 @@ import {
   useState,
 } from 'react';
 
+import { glanceRows } from './pairData';
 import { PAIR_RULES } from './pairs';
 import { MAX_PLACES, placePalette } from './palette';
+import { RowsCard } from './RowsCard';
 import { VersusChart } from './VersusChart';
 import {
   biggestDifferences,
@@ -383,6 +385,16 @@ function Comparison({
     () => categoryLeads(shared, places.length, { minN: facts.cut.minN }),
     [shared, places.length, facts]
   );
+  // The short answer comes first and stays put: the published figures, whatever is adjusted below.
+  const glance = useMemo(
+    () =>
+      glanceRows(
+        dataset,
+        indexes,
+        sharedMetrics(dataset, indexes, facts.sizeDriven)
+      ),
+    [dataset, indexes, facts]
+  );
   // A category from the URL that these places do not share falls back to "all".
   const activeCategory =
     category != null && shared.some((s) => s.metric.cats.includes(category))
@@ -421,6 +433,17 @@ function Comparison({
 
   return (
     <div className="space-y-6">
+      {glance.length > 0 ? (
+        <RowsCard
+          title="At a glance"
+          subtitle={`Headline statistics, each ranked among all ${placeNoun(dataset)}.`}
+          rows={glance}
+          sourced
+          places={places}
+          type={dataset.type.id}
+          palette={palette}
+        />
+      ) : null}
       <ScoreCard
         dataset={dataset}
         places={places}

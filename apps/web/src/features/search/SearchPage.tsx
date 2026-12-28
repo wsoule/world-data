@@ -2,8 +2,10 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowRight, Loader2, Search, Trophy, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
+import { findMatchups } from './matchups';
 import {
   Highlighted,
+  MatchupText,
   resultFacts,
   ResultIcon,
   TargetLink,
@@ -44,6 +46,11 @@ type TypeFilter = EntityType | 'all';
 /** All matches for a query; `version` keys the memo so results refresh as the index grows. */
 function searchAll(index: SearchIndex, version: number, query: string) {
   return version >= 0 && query !== '' ? index.search(query) : [];
+}
+
+/** The comparison a query names ("washington vs michigan"); keyed like `searchAll`. */
+function matchupsFor(index: SearchIndex, version: number, query: string) {
+  return version >= 0 ? findMatchups(index, query) : [];
 }
 
 /**
@@ -117,6 +124,10 @@ export function SearchPage() {
 
   const results = useMemo(
     () => searchAll(index, version, query),
+    [index, version, query]
+  );
+  const matchups = useMemo(
+    () => matchupsFor(index, version, query),
     [index, version, query]
   );
   const counts = useMemo(
@@ -216,6 +227,25 @@ export function SearchPage() {
         </p>
       ) : null}
 
+      {matchups.length > 0 ? (
+        <section
+          aria-label="Head to head"
+          className="card mb-5 divide-y divide-[var(--border)] overflow-hidden"
+        >
+          {matchups.map((m) => (
+            <Link
+              key={m.type}
+              to="/vs"
+              search={{ type: m.type, e: m.places.map((p) => p.id) }}
+              className="hover:bg-surface-2/60 flex items-center gap-3 px-4 py-3"
+            >
+              <MatchupText matchup={m} />
+              <ArrowRight className="text-muted size-4 shrink-0" aria-hidden />
+            </Link>
+          ))}
+        </section>
+      ) : null}
+
       {query === '' ? (
         <EmptySearch onTry={setQuery} />
       ) : loading && results.length === 0 ? (
@@ -226,7 +256,8 @@ export function SearchPage() {
           <Loader2 className="size-4 animate-spin" aria-hidden /> Indexing
           places, metrics and topics…
         </div>
-      ) : results.length === 0 ? (
+      ) : results.length === 0 &&
+        matchups.length > 0 ? null : results.length === 0 ? (
         <EmptyState
           title={`No results for “${query}”`}
           icon={<Search className="text-muted size-6" />}

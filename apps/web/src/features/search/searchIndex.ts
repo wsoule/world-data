@@ -48,6 +48,8 @@ export interface SearchDoc {
   /** One line of context shown under the title (topic title, region, state…) */
   subtitle: string;
   target: SearchTarget;
+  /** Places only: the entity id ("MI", "USA"), which comparison links name places by */
+  entity?: string;
   /** Names that should rank like the title itself (state codes, "USA", "Holland") */
   aliases: string[];
   /** Weaker identifiers (ISO codes) */
@@ -393,6 +395,7 @@ export function placeDocBuilder(
       title: e.name,
       subtitle,
       target: { kind: 'place', type: info.id, slug: e.slug },
+      entity: e.id,
       aliases,
       codes,
       context: where.join(' '),

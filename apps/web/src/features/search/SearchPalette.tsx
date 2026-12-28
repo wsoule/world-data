@@ -5,6 +5,7 @@ import {
   CornerDownLeft,
   Lightbulb,
   Loader2,
+  Scale,
   Search,
   Sparkles,
   X,
@@ -28,10 +29,12 @@ import {
   readGoal,
   saveGoal,
 } from './goals';
+import { findMatchups, type Matchup } from './matchups';
 import { modKeyLabel, usePlatformLabel } from './platform';
 import { clearRecent, pushRecent, readRecent, type RecentItem } from './recent';
 import {
   Highlighted,
+  MatchupText,
   resultFacts,
   ResultIcon,
   type ResultLike,
@@ -113,6 +116,11 @@ function paletteGroups(index: SearchIndex, version: number, query: string) {
   return version >= 0 ? groupResults(index.search(query), PALETTE_CAPS) : [];
 }
 
+/** The comparison a query names ("washington vs michigan"); keyed like `paletteGroups`. */
+function paletteMatchups(index: SearchIndex, version: number, query: string) {
+  return version >= 0 ? findMatchups(index, query) : [];
+}
+
 /** DOM id of a result option, for aria-activedescendant. */
 function optionId(listId: string, key: string): string {
   return `${listId}-${key.replace(/[^\w-]/g, '_')}`;
@@ -127,7 +135,8 @@ type Row =
       variants: number;
     }
   | { key: string; seeAll: string }
-  | { key: string; idea: Idea };
+  | { key: string; idea: Idea }
+  | { key: string; matchup: Matchup };
 
 interface Section {
   id: string;
@@ -245,6 +254,18 @@ function PaletteDialog() {
         variants: r.variants.length,
       })),
     }));
+    // A comparison is what the query asked for, so it leads and Enter opens it.
+    const matchups = paletteMatchups(index, version, trimmed);
+    if (matchups.length > 0)
+      out.unshift({
+        id: 'matchup',
+        label: 'Head to head',
+        icon: Scale,
+        rows: matchups.map((matchup) => ({
+          key: `matchup-${matchup.type}`,
+          matchup,
+        })),
+      });
     // Goal ideas: from the picked chip, or guessed from the query's words ("retire", "visit").
     const ideaGoal = goal ?? inferGoal(trimmed);
     if (ideaGoal != null) {
@@ -312,6 +333,15 @@ function PaletteDialog() {
   const choose = (row: Row) => {
     if ('idea' in row) {
       openIdea(row.idea);
+      return;
+    }
+    if ('matchup' in row) {
+      closeSearch();
+      const { type, places } = row.matchup;
+      void navigate({
+        to: '/vs',
+        search: { type, e: places.map((p) => p.id) },
+      });
       return;
     }
     if ('seeAll' in row) {
@@ -610,6 +640,36 @@ function PaletteDialog() {
                             aria-hidden
                           />
                         </a>
+                      );
+                    if ('matchup' in row)
+                      return (
+                        <Link
+                          key={row.key}
+                          id={id}
+                          role="option"
+                          aria-selected={isActive}
+                          tabIndex={-1}
+                          to="/vs"
+                          search={{
+                            type: row.matchup.type,
+                            e: row.matchup.places.map((p) => p.id),
+                          }}
+                          onClick={() => closeSearch()}
+                          onMouseMove={() => setActive(i)}
+                          className={cx(
+                            'flex items-center gap-3 rounded-xl px-2 py-2',
+                            isActive && 'bg-accent-50 dark:bg-accent-900/30'
+                          )}
+                        >
+                          <MatchupText matchup={row.matchup} />
+                          <ArrowRight
+                            className={cx(
+                              'size-4 shrink-0',
+                              isActive ? 'text-accent-600' : 'text-muted'
+                            )}
+                            aria-hidden
+                          />
+                        </Link>
                       );
                     if ('seeAll' in row)
                       return (
