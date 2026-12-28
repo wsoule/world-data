@@ -33,13 +33,13 @@ export function RowsCard({
         <table
           className={cx(
             'w-full table-fixed border-separate border-spacing-0 text-sm',
-            wide && 'min-w-[34rem]'
+            wide && 'min-w-[38rem]'
           )}
         >
           <colgroup>
             <col />
             {places.map((p) => (
-              <col key={p.id} className="w-[6.5rem] sm:w-[8.5rem]" />
+              <col key={p.id} className="w-[7rem] sm:w-[8.5rem]" />
             ))}
           </colgroup>
           <thead>
@@ -54,7 +54,7 @@ export function RowsCard({
                 <th
                   key={p.id}
                   scope="col"
-                  className="border-app bg-surface-2 text-muted border-y px-3 py-2 text-right text-xs font-medium"
+                  className="border-app bg-surface-2 text-muted border-y px-1.5 py-2 text-right text-xs font-medium sm:px-3"
                 >
                   <span className="inline-flex max-w-full items-center gap-1.5">
                     <span
@@ -100,11 +100,11 @@ export function RowsCard({
                 {places.map((p, k) => (
                   <td
                     key={p.id}
-                    className="border-app border-b px-3 py-2 text-right align-top"
+                    className="border-app border-b px-1.5 py-2 text-right align-top sm:px-3"
                   >
                     <div
                       className={cx(
-                        'tabular text-sm break-words',
+                        'tabular text-[13px] break-words sm:text-sm',
                         r.winner === k && 'font-semibold'
                       )}
                       style={r.winner === k ? { color: palette[k] } : undefined}
