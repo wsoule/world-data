@@ -12,6 +12,7 @@ import type {
 } from '../src/data/types';
 import {
   buildPairPageData,
+  glanceRows,
   listedPair,
   MIN_PAIR_METRICS,
 } from '../src/features/vs/pairData';
@@ -23,6 +24,7 @@ import {
   parsePairSlug,
   partnersOf,
 } from '../src/features/vs/pairs';
+import { sharedMetrics } from '../src/features/vs/versusModel';
 
 const DATA = path.resolve(import.meta.dir, '../public/data');
 const read = <T>(file: string): T =>
@@ -132,5 +134,37 @@ describe('matchup page data', () => {
   test('links other matchups of either place, never this one', () => {
     expect(data.related.length).toBeGreaterThan(0);
     expect(data.related.some((r) => r.pair === data.pair)).toBe(false);
+  });
+});
+
+describe('at a glance in the interactive tool', () => {
+  const manifest = read<Manifest>('manifest.json');
+  const info = manifest.types.find((t) => t.id === 'state');
+  if (info == null) throw new Error('no state type');
+  const ds = new Dataset(
+    info,
+    read<Entity[]>('state/entities.json'),
+    read<Metric[]>('state/metrics.json'),
+    read<ValuesFile>('state/values.json'),
+    read<TopicSummary[]>('topics.json')
+  );
+  const glance = (...ids: string[]) => {
+    const idx = ids.map((id) => ds.entityIndex.get(id) ?? -1);
+    return glanceRows(ds, idx, sharedMetrics(ds, idx));
+  };
+
+  test('compares up to four places and leads with population', () => {
+    const rows = glance('WA', 'MI', 'OR', 'ID');
+    expect(rows[0]?.label).toBe('Population');
+    expect(rows.length).toBeGreaterThan(5);
+    for (const r of rows) {
+      expect(r.values.length).toBe(4);
+      expect(r.ranks.length).toBe(4);
+    }
+  });
+
+  test('says who published each figure and for which year', () => {
+    for (const r of glance('WA', 'MI').slice(1))
+      expect(r.source).toMatch(/\d{4}/);
   });
 });

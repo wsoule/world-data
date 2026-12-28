@@ -1,10 +1,11 @@
 // Shared pieces for rendering search results in the palette and on the /search page.
 
 import { Link, useNavigate } from '@tanstack/react-router';
-import { BarChart3, FileText } from 'lucide-react';
+import { BarChart3, FileText, Scale } from 'lucide-react';
 import { type ReactNode, useCallback } from 'react';
 
 import { CategoryGlyph, categoryTint } from '../categories/categoryIcons';
+import type { Matchup } from './matchups';
 import type { RecentItem } from './recent';
 import {
   highlightParts,
@@ -14,7 +15,7 @@ import {
 } from './searchIndex';
 import { Flag } from '~/components/Flag';
 import { TYPE_ICONS } from '~/components/TypeTabs';
-import { cx } from '~/components/ui';
+import { Badge, cx } from '~/components/ui';
 import type { EntityType } from '~/data/types';
 
 /** Short type names for result badges. */
@@ -252,6 +253,26 @@ export function Highlighted({
           <span key={i}>{p.text}</span>
         )
       )}
+    </>
+  );
+}
+
+/** The inside of a comparison result: a scale, "Michigan vs Washington" and the place type. */
+export function MatchupText({ matchup }: { matchup: Matchup }) {
+  return (
+    <>
+      <span className="bg-accent-50 text-accent-600 dark:bg-accent-900/40 dark:text-accent-300 grid size-8 shrink-0 place-items-center rounded-lg">
+        <Scale className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">
+          {matchup.title}
+        </span>
+        <span className="text-muted block truncate text-xs">
+          Compare them side by side
+        </span>
+      </span>
+      <Badge className="shrink-0">{TYPE_SHORT[matchup.type]}</Badge>
     </>
   );
 }

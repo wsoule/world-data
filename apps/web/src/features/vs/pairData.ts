@@ -38,6 +38,7 @@ import {
   isPolar,
   metricDirection,
   placeFacts,
+  sourceNote,
   standingAt,
 } from '~/features/places/profileModel';
 import { formatInt, formatValue } from '~/lib/format';
@@ -54,8 +55,8 @@ export interface PairPlace {
   flag: string | null;
 }
 
-/** One statistic both places have, formatted for display. */
-export interface PairRow {
+/** One statistic every compared place has, formatted for display. */
+export interface StatRow {
   /** Metric id */
   id: number;
   label: string;
@@ -63,12 +64,22 @@ export interface PairRow {
   context: string | null;
   /** Slug of that topic's page */
   topic: string | null;
+  /** Who published it and for when ("Census ACS 2020–2024"; see `sourceNote`) */
+  source: string | null;
   /** Each place's value and rank among all places of the type, formatted */
+  values: string[];
+  ranks: string[];
+  /** Each place's percentile (0–1, 1 = best) */
+  pct: number[];
+  /** Index of the better place; null for neutral statistics and ties */
+  winner: number | null;
+}
+
+/** A `StatRow` of a two-place matchup. */
+export interface PairRow extends StatRow {
   values: [string, string];
   ranks: [string, string];
-  /** Each place's percentile (0–1, 1 = best) */
   pct: [number, number];
-  /** Index of the better place; null for neutral statistics and ties */
   winner: 0 | 1 | null;
 }
 
@@ -129,19 +140,20 @@ const GLANCE_HEADLINE_ROWS = 6;
 const RELATED_PER_PLACE = 8;
 const POPULATION = -1;
 
-/** A statistic both places have, formatted; null when either lacks a value or a rank. */
-function pairRow(
+/** A statistic the places all have, formatted; null when one lacks a value or a rank. */
+function statRow(
   ds: Dataset,
   metric: Metric,
-  idx: readonly [number, number]
-): PairRow | null {
+  idx: readonly number[]
+): StatRow | null {
   const col = ds.numeric(metric.id);
-  const v = [col[idx[0]], col[idx[1]]] as const;
-  if (Number.isNaN(v[0]) || Number.isNaN(v[1])) return null;
+  const v = idx.map((i) => col[i]);
+  if (v.some((x) => Number.isNaN(x))) return null;
   const direction = metricDirection(metric);
-  const a = standingAt(col, idx[0], direction);
-  const b = standingAt(col, idx[1], direction);
-  if (a == null || b == null) return null;
+  const standings = idx
+    .map((i) => standingAt(col, i, direction))
+    .filter((s) => s != null);
+  if (standings.length !== idx.length) return null;
   const order = rankOrder(metric);
   const context = ds.metricContext(metric.id);
   return {
@@ -152,14 +164,20 @@ function pairRow(
         ? context
         : null,
     topic: metric.topics[0] ?? null,
-    values: [formatValue(metric, v[0]), formatValue(metric, v[1])],
-    ranks: [rankText(a, order), rankText(b, order)],
-    pct: [a.pct, b.pct],
-    winner: isPolar(metric)
-      ? (bestIndex([v[0], v[1]], direction) as 0 | 1 | null)
-      : null,
+    source: sourceNote(metric, ds.type.id),
+    values: v.map((x) => formatValue(metric, x)),
+    ranks: standings.map((s) => rankText(s, order)),
+    pct: standings.map((s) => s.pct),
+    winner: isPolar(metric) ? bestIndex(v, direction) : null,
   };
 }
+
+/** `statRow` for exactly two places, so its lists are pairs. */
+const pairRow = (
+  ds: Dataset,
+  metric: Metric,
+  idx: readonly [number, number]
+): PairRow | null => statRow(ds, metric, idx) as PairRow | null;
 
 /** "Health, Education and Economics" */
 function listText(items: readonly string[]): string {
@@ -170,13 +188,13 @@ function listText(items: readonly string[]): string {
 /**
  * Population, the type's headline statistics (`placeFacts`) and a few more widely ranked
  * statistics from government sources (their labels read on their own), for the "at a glance"
- * table and the FAQ.
+ * tables and the FAQ. Works for any number of places: the interactive tool compares up to four.
  */
-function glanceRows(
+export function glanceRows(
   ds: Dataset,
-  idx: readonly [number, number],
+  idx: readonly number[],
   shared: readonly SharedMetric[]
-): PairRow[] {
+): StatRow[] {
   const ids = [POPULATION];
   for (const f of placeFacts(ds, ds.type.id, idx[0], formatValue))
     ids.push(f.id);
@@ -195,10 +213,10 @@ function glanceRows(
     })
     .slice(0, GLANCE_HEADLINE_ROWS);
   ids.push(...headline.map((s) => s.metric.id));
-  const out: PairRow[] = [];
+  const out: StatRow[] = [];
   for (const id of ids) {
     const m = ds.metric(id);
-    const row = m == null ? null : pairRow(ds, m, idx);
+    const row = m == null ? null : statRow(ds, m, idx);
     if (row != null) out.push(row);
   }
   return out;
@@ -257,7 +275,7 @@ export function buildPairPageData(
   })
     .map((s) => pairRow(full, s.metric, idx))
     .filter((r): r is PairRow => r != null);
-  const glance = glanceRows(full, idx, shared);
+  const glance = glanceRows(full, idx, shared) as PairRow[];
 
   const related: PairLink[] = [];
   for (const [k, slug] of [a, b].entries()) {
