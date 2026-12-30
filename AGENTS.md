@@ -100,6 +100,8 @@ not run.
 - Run tasks through moon: `moon run <project>:<task>` (or the `moonx` shorthand)
   works from anywhere in the repo. `moonx <project>:<task> -- args` forwards
   arguments. Discover tasks with `moon tasks <project>`.
+- **Write in blood.** In anything people see, write as little as possible and
+  let the UI and design do the talking.
 - Preserve trailing newlines at the end of files.
 
 ## Skills
